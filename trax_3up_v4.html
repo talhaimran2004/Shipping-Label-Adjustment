@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TRAX 3-Up Shipping Label Template | A4</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: #c8c8c8; }
+
+  /* ══ TOPBAR ══ */
+  .controls {
+    background: #12122a; color: #fff;
+    padding: 11px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 200; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .controls h1 { font-size: 13px; flex: 1; }
+  .eco-badge { background: #00b894; color: #fff; font-size: 10px; padding: 3px 9px; border-radius: 20px; font-weight: 700; }
+  .btn { padding: 7px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 700; }
+  .btn-print { background: #00b894; color: #fff; }
+  .btn-reset { background: #636e72; color: #fff; }
+  .btn-addpg { background: #0984e3; color: #fff; }
+  .btn:hover { opacity: 0.88; }
+
+  /* ══ HELP BAR ══ */
+  .help-bar {
+    background: #fff8e1; border-bottom: 2px solid #f39c12;
+    padding: 8px 20px; font-size: 11px; color: #555; line-height: 1.7;
+  }
+  .help-bar strong { color: #c0392b; }
+
+  /* ══ PASTE HINT BOX ══ */
+  .paste-hint {
+    display: none; position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    background: #0984e3; color: #fff; padding: 10px 22px; border-radius: 8px;
+    font-size: 13px; font-weight: 700; z-index: 500;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    animation: pulse 1s infinite alternate;
+  }
+  .paste-hint.show { display: block; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.7; } }
+
+  /* ══ PAGES AREA ══ */
+  .pages-area { display: flex; flex-direction: column; align-items: center; padding: 24px 20px; gap: 32px; }
+  .page-label {
+    font-size: 11px; font-weight: 700; color: #888; letter-spacing: 1px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 10px; width: 210mm;
+  }
+  .page-label::before, .page-label::after { content: ''; flex: 1; border-top: 1px dashed #aaa; }
+
+  /* ══ A4 ══ */
+  .a4 {
+    width: 210mm; height: 297mm; background: #fff;
+    box-shadow: 0 6px 30px rgba(0,0,0,0.25);
+    padding: 3mm; display: flex; flex-direction: column; gap: 3mm;
+  }
+  .row-top  { display: flex; gap: 2mm; flex: 0 0 182.88mm; height: 182.88mm; }
+  .row-bottom { display: flex; flex: 0 0 104.14mm; height: 104.14mm; }
+
+  /* ══ SLOT ══ */
+  .slot {
+    position: relative; border: 1.5px dashed #aaa; border-radius: 3px;
+    background: #f8f8f8; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .slot-top    { flex: 1; }
+  .slot-bottom { width: 100%; }
+  .slot.drag-over  { border-color: #0984e3 !important; border-style: solid !important; background: #f0f7ff !important; }
+  .slot.filled     { border-style: solid; border-color: #ccc; background: #fff; }
+  .slot.paste-ready { border-color: #0984e3 !important; border-style: solid !important; background: #f0f7ff !important; animation: borderPulse 0.8s infinite alternate; }
+  @keyframes borderPulse { from { border-color: #0984e3; } to { border-color: #74b9ff; } }
+
+  /* ══ IMAGES ══ */
+  .slot-top .label-img {
+    position: absolute;
+    width: 182.88mm; height: 104.14mm;
+    object-fit: fill;
+    transform: rotate(90deg); transform-origin: center center;
+    left: 50%; top: 50%;
+    margin-left: calc(-182.88mm / 2); margin-top: calc(-104.14mm / 2);
+  }
+  .slot-bottom .label-img { width: 100%; height: 100%; object-fit: fill; display: block; }
+
+  /* ══ PLACEHOLDER ══ */
+  .placeholder {
+    text-align: center; color: #c0c0c0; pointer-events: none;
+    user-select: none; padding: 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .slot-num { font-size: 32px; font-weight: 800; color: #e8e8e8; line-height: 1; }
+  .ph-actions { display: flex; gap: 6px; margin-top: 4px; pointer-events: all; }
+  .ph-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 11px; border: 1.5px solid #ddd; border-radius: 6px;
+    background: #fff; cursor: pointer; font-size: 9px; color: #888; font-weight: 600;
+    transition: all 0.15s; min-width: 56px;
+  }
+  .ph-btn:hover { border-color: #00b894; color: #00b894; background: #f0fff8; }
+  .rotate-hint { font-size: 8px; color: #f39c12; font-weight: 700; background: #fff8e1; border-radius: 3px; padding: 2px 6px; }
+
+  /* ══ FILLED SLOT OVERLAYS ══ */
+  .slot-overlay {
+    position: absolute; top: 5px; right: 5px;
+    display: none; flex-direction: column; gap: 4px; z-index: 20;
+  }
+  .slot.filled:hover .slot-overlay { display: flex; }
+  .ov-btn {
+    width: 26px; height: 26px; border: none; border-radius: 50%;
+    font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; line-height: 1; box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .ov-rm  { background: rgba(200,0,0,0.88); color: #fff; }
+  .ov-enh { background: rgba(9,132,227,0.92); color: #fff; font-size: 10px; }
+
+  .enh-badge {
+    position: absolute; bottom: 4px; right: 5px;
+    background: rgba(9,132,227,0.8); color: #fff; font-size: 7.5px;
+    padding: 1px 5px; border-radius: 8px; font-weight: 700; display: none;
+  }
+  .slot.enhanced .enh-badge { display: block; }
+
+  .slot-badge {
+    position: absolute; bottom: 4px; left: 5px;
+    background: rgba(0,0,0,0.35); color: #fff; font-size: 8px;
+    padding: 2px 6px; border-radius: 10px; pointer-events: none;
+  }
+  .slot.filled .slot-badge { display: none; }
+
+  /* ══ CUT LINE ══ */
+  .cut-line {
+    width: 100%; border: none; border-top: 1.2px dashed #999; position: relative; margin: 0;
+  }
+  .cut-line::before {
+    content: '✂'; position: absolute; left: -3mm; top: 50%; transform: translateY(-50%); font-size: 10px; color: #aaa;
+  }
+
+  /* ══ ENHANCE PROGRESS ══ */
+  .enh-processing {
+    position: absolute; inset: 0; background: rgba(255,255,255,0.88);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 8px; z-index: 30;
+  }
+  .enh-processing.show { display: flex; }
+  .enh-spinner {
+    width: 28px; height: 28px; border: 3px solid #eee; border-top-color: #0984e3;
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .enh-processing p { font-size: 10px; color: #555; font-weight: 600; }
+
+  /* ══ TOAST ══ */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: #12122a; color: #fff; padding: 10px 16px; border-radius: 6px;
+    font-size: 11px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    transform: translateY(60px); opacity: 0; transition: all 0.25s; z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.ok   { border-left: 4px solid #00b894; }
+  .toast.info { border-left: 4px solid #0984e3; }
+  .toast.warn { border-left: 4px solid #f39c12; }
+
+  /* ══ PRINT ══ */
+  @media print {
+    body { background: #fff; }
+    .controls, .help-bar, .paste-hint, .toast { display: none !important; }
+    .pages-area { padding: 0; gap: 0; }
+    .page-label { display: none !important; }
+    .a4 { box-shadow: none; margin: 0; padding: 3mm; page-break-after: always; }
+    .slot { border: 0.4px solid #ccc; }
+    .slot-overlay, .slot-badge, .enh-badge, .ph-actions, .rotate-hint,
+    .cut-line::before, .enh-processing { display: none !important; }
+    .slot-num { color: #f0f0f0; }
+    @page { size: A4 portrait; margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <h1>🖨️ TRAX 3-Up Label Template &nbsp;|&nbsp; A4 Portrait</h1>
+  <span class="eco-badge">🌱 Save 67% Paper</span>
+  <button class="btn btn-addpg" onclick="addPage()">＋ Add Sheet</button>
+  <button class="btn btn-reset" onclick="resetAll()">🗑 Clear All</button>
+  <button class="btn btn-print" onclick="window.print()">🖨️ Print All</button>
+</div>
+
+<div class="help-bar">
+  <strong>How to use:</strong>
+  Click <em>Upload</em> to pick a file — or click <em>Paste</em> then press <strong>Ctrl+V</strong> to paste a screenshot &nbsp;|&nbsp;
+  Drag &amp; drop also works &nbsp;|&nbsp; Hover filled slot → ✦ to auto-enhance barcodes &amp; text &nbsp;|&nbsp; <strong>＋ Add Sheet</strong> for more than 3 labels.
+</div>
+
+<!-- Paste waiting hint -->
+<div class="paste-hint" id="pasteHint">📋 Ready — press Ctrl+V (or Cmd+V) now</div>
+
+<div class="pages-area" id="pagesArea"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let pageCount   = 0;
+let pasteTarget = null;   // { pageIdx, slot } when waiting for a paste
+
+// Key: "pageIdx-slot" → original ImageData (for re-enhancement)
+const originals = {};
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+addPage();
+
+// ══════════════════════════════════════════
+//  ADD PAGE
+// ══════════════════════════════════════════
+function addPage() {
+  pageCount++;
+  const area = document.getElementById('pagesArea');
+
+  if (pageCount > 1) {
+    const lbl = document.createElement('div');
+    lbl.className = 'page-label';
+    lbl.id = `lbl-${pageCount}`;
+    lbl.textContent = `Sheet ${pageCount}`;
+    area.appendChild(lbl);
+  }
+
+  const a4 = document.createElement('div');
+  a4.className = 'a4';
+  a4.id = `a4-${pageCount}`;
+  a4.innerHTML = makeA4(pageCount);
+  area.appendChild(a4);
+
+  // Wire drag-drop
+  const p = pageCount;
+  [1,2,3].forEach(s => {
+    const cell = document.getElementById(`cell-${p}-${s}`);
+    cell.addEventListener('dragover',  e => { e.preventDefault(); cell.classList.add('drag-over'); });
+    cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+    cell.addEventListener('drop', e => {
+      e.preventDefault(); cell.classList.remove('drag-over');
+      const f = e.dataTransfer.files[0];
+      if (f && f.type.startsWith('image/')) loadFile(f, p, s);
+      else showToast('Drop an image file', 'warn');
+    });
+  });
+
+  if (pageCount > 1) showToast(`Sheet ${pageCount} added`, 'ok', 1800);
+}
+
+function makeA4(p) {
+  return `
+  <div class="row-top">
+    ${makeSlot(p,1,true)}
+    ${makeSlot(p,2,true)}
+  </div>
+  <div class="cut-line"></div>
+  <div class="row-bottom">${makeSlot(p,3,false)}</div>`;
+}
+
+function makeSlot(p, s, isTop) {
+  const n   = (p-1)*3 + s;
+  const cls = isTop ? 'slot-top' : 'slot-bottom';
+  const rot = isTop ? '<span class="rotate-hint">↻ Auto-rotated</span>' : '';
+  return `
+  <div class="slot ${cls}" id="cell-${p}-${s}">
+    <div class="placeholder" id="ph-${p}-${s}">
+      <div class="slot-num">${n}</div>
+      <div class="ph-actions">
+        <button class="ph-btn" onclick="triggerUpload(event,${p},${s})">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Upload
+        </button>
+        <button class="ph-btn" onclick="triggerPasteMode(event,${p},${s})">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="13" height="13" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          Paste
+        </button>
+      </div>
+      ${rot}
+    </div>
+    <!-- canvas holds the actual rendered label -->
+    <canvas class="label-img" id="cv-${p}-${s}" style="display:none"></canvas>
+    <div class="slot-overlay">
+      <button class="ov-btn ov-enh" onclick="autoEnhance(event,${p},${s})" title="Auto-enhance">✦</button>
+      <button class="ov-btn ov-rm"  onclick="removeLabel(event,${p},${s})" title="Remove">×</button>
+    </div>
+    <div class="enh-processing" id="proc-${p}-${s}">
+      <div class="enh-spinner"></div>
+      <p>Enhancing…</p>
+    </div>
+    <span class="enh-badge">✦ Enhanced</span>
+    <span class="slot-badge">Slot ${n}${isTop?' — Rotated':''}</span>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+//  UPLOAD
+// ══════════════════════════════════════════
+function triggerUpload(e, p, s) {
+  e.stopPropagation();
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = ev => { if (ev.target.files[0]) loadFile(ev.target.files[0], p, s); };
+  inp.click();
+}
+
+function loadFile(file, p, s) {
+  const reader = new FileReader();
+  reader.onload = e => imageDataUrlToSlot(e.target.result, p, s);
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════════
+//  PASTE MODE
+//  We use a hidden textarea trick — focusable
+//  element that intercepts paste events, which
+//  works 100% on local files without HTTPS.
+// ══════════════════════════════════════════
+let pasteTextarea = null;
+
+function triggerPasteMode(e, p, s) {
+  e.stopPropagation();
+
+  // Cancel any previous paste mode
+  cancelPasteMode();
+
+  pasteTarget = { p, s };
+  const cell = document.getElementById(`cell-${p}-${s}`);
+  cell.classList.add('paste-ready');
+  document.getElementById('pasteHint').classList.add('show');
+
+  // Create an off-screen focusable element and focus it
+  // so the browser routes keyboard paste to our listener
+  pasteTextarea = document.createElement('textarea');
+  pasteTextarea.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+  pasteTextarea.setAttribute('readonly', false);
+  document.body.appendChild(pasteTextarea);
+  pasteTextarea.focus();
+
+  // Esc cancels
+  pasteTextarea.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') cancelPasteMode();
+  });
+
+  showToast('Press Ctrl+V / Cmd+V to paste', 'info', 6000);
+}
+
+function cancelPasteMode() {
+  if (pasteTarget) {
+    const { p, s } = pasteTarget;
+    const cell = document.getElementById(`cell-${p}-${s}`);
+    if (cell) cell.classList.remove('paste-ready');
+  }
+  pasteTarget = null;
+  document.getElementById('pasteHint').classList.remove('show');
+  if (pasteTextarea) { pasteTextarea.remove(); pasteTextarea = null; }
+}
+
+// ══════════════════════════════════════════
+//  GLOBAL PASTE HANDLER
+//  Catches paste from hidden textarea AND
+//  any Ctrl+V fired anywhere on the page.
+// ══════════════════════════════════════════
+document.addEventListener('paste', handlePasteEvent, true);
+
+function handlePasteEvent(e) {
+  const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+  if (!items) return;
+
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].kind === 'file' && items[i].type.startsWith('image/')) {
+      e.preventDefault();
+      const blob = items[i].getAsFile();
+      if (!blob) continue;
+
+      let target = pasteTarget;
+
+      // If no explicit target, find the first empty slot
+      if (!target) {
+        target = findNextEmpty();
+        if (!target) { showToast('All slots are filled', 'warn'); return; }
+      }
+
+      loadFile(blob, target.p, target.s);
+      cancelPasteMode();
+      return;
+    }
+  }
+  showToast('No image found in clipboard — copy a screenshot first', 'warn');
+}
+
+function findNextEmpty() {
+  for (let p = 1; p <= pageCount; p++) {
+    for (let s = 1; s <= 3; s++) {
+      const cell = document.getElementById(`cell-${p}-${s}`);
+      if (cell && !cell.classList.contains('filled')) return { p, s };
+    }
+  }
+  return null;
+}
+
+// ══════════════════════════════════════════
+//  RENDER IMAGE TO SLOT via CANVAS
+//  Using canvas avoids all CORS taint issues.
+// ══════════════════════════════════════════
+function imageDataUrlToSlot(dataUrl, p, s) {
+  const img = new Image();
+  img.onload = () => {
+    const cv   = document.getElementById(`cv-${p}-${s}`);
+    cv.width   = img.naturalWidth;
+    cv.height  = img.naturalHeight;
+    const ctx  = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+
+    // Store original pixel data for enhancement
+    originals[`${p}-${s}`] = ctx.getImageData(0, 0, cv.width, cv.height);
+
+    showSlot(p, s);
+    showToast('Label placed ✓', 'ok', 1800);
+  };
+  img.onerror = () => showToast('Could not load image', 'warn');
+  img.src = dataUrl;
+}
+
+function showSlot(p, s) {
+  const cv   = document.getElementById(`cv-${p}-${s}`);
+  const ph   = document.getElementById(`ph-${p}-${s}`);
+  const cell = document.getElementById(`cell-${p}-${s}`);
+  cv.style.display = 'block';
+  ph.style.display = 'none';
+  cell.classList.add('filled');
+  cell.classList.remove('enhanced');
+}
+
+// ══════════════════════════════════════════
+//  REMOVE
+// ══════════════════════════════════════════
+function removeLabel(e, p, s) {
+  e.stopPropagation();
+  const cv   = document.getElementById(`cv-${p}-${s}`);
+  const ph   = document.getElementById(`ph-${p}-${s}`);
+  const cell = document.getElementById(`cell-${p}-${s}`);
+  const ctx  = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  cv.style.display = 'none';
+  ph.style.display = '';
+  cell.classList.remove('filled', 'enhanced');
+  delete originals[`${p}-${s}`];
+}
+
+// ══════════════════════════════════════════
+//  RESET ALL
+// ══════════════════════════════════════════
+function resetAll() {
+  cancelPasteMode();
+  const area = document.getElementById('pagesArea');
+  while (pageCount > 1) {
+    const lbl = document.getElementById(`lbl-${pageCount}`);
+    const a4  = document.getElementById(`a4-${pageCount}`);
+    if (lbl) lbl.remove();
+    if (a4)  a4.remove();
+    pageCount--;
+  }
+  [1,2,3].forEach(s => removeLabel({ stopPropagation:()=>{} }, 1, s));
+  showToast('All cleared', 'ok', 1500);
+}
+
+// ══════════════════════════════════════════
+//  AUTO-ENHANCE
+//  Optimised specifically for shipping labels:
+//  - Sharpen edges (good for barcodes & QR)
+//  - Boost contrast hard (makes text crisp)
+//  - Slight brightness push (cleans backgrounds)
+//  - Desaturate near-grey pixels (removes colour noise in scans)
+//  All done via canvas pixel manipulation — no external libs.
+// ══════════════════════════════════════════
+function autoEnhance(e, p, s) {
+  e.stopPropagation();
+  const cv   = document.getElementById(`cv-${p}-${s}`);
+  const cell = document.getElementById(`cell-${p}-${s}`);
+  const proc = document.getElementById(`proc-${p}-${s}`);
+
+  if (!cv || cv.style.display === 'none') return;
+
+  // Show spinner
+  proc.classList.add('show');
+
+  // Use setTimeout to let the spinner render before the heavy work blocks
+  setTimeout(() => {
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+
+    // ── Step 1: Restore original if re-enhancing ──
+    const key = `${p}-${s}`;
+    if (originals[key]) {
+      ctx.putImageData(originals[key], 0, 0);
+    }
+
+    const id = ctx.getImageData(0, 0, W, H);
+    let d = id.data;
+
+    // ── Step 2: Convert near-grey pixels to true grey (kill colour noise) ──
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i+1], b = d[i+2];
+      const avg = (r + g + b) / 3;
+      const sat = Math.max(Math.abs(r-avg), Math.abs(g-avg), Math.abs(b-avg));
+      if (sat < 28) { // near-grey: fully desaturate
+        d[i] = d[i+1] = d[i+2] = avg;
+      }
+    }
+
+    // ── Step 3: Aggressive contrast + brightness ──
+    // Factor tuned to make label backgrounds white and text/barcode fully black
+    const contrastVal = 55;
+    const brightnessVal = 8;
+    const factor = (259 * (contrastVal + 255)) / (255 * (259 - contrastVal));
+    for (let i = 0; i < d.length; i += 4) {
+      d[i]   = clamp(factor * (d[i]   - 128) + 128 + brightnessVal);
+      d[i+1] = clamp(factor * (d[i+1] - 128) + 128 + brightnessVal);
+      d[i+2] = clamp(factor * (d[i+2] - 128) + 128 + brightnessVal);
+    }
+    ctx.putImageData(id, 0, 0);
+
+    // ── Step 4: Unsharp mask (sharpens barcode bars & QR modules) ──
+    // Two-pass: first get a blurred copy, then add edge difference back
+    const orig2 = ctx.getImageData(0, 0, W, H);
+    const blurred = getBlurred(orig2.data, W, H);
+    const sharp = ctx.getImageData(0, 0, W, H);
+    const sd = sharp.data;
+    const od = orig2.data;
+    const AMOUNT = 1.8;  // how strong the sharpening is
+
+    for (let i = 0; i < od.length; i += 4) {
+      sd[i]   = clamp(od[i]   + AMOUNT * (od[i]   - blurred[i]));
+      sd[i+1] = clamp(od[i+1] + AMOUNT * (od[i+1] - blurred[i+1]));
+      sd[i+2] = clamp(od[i+2] + AMOUNT * (od[i+2] - blurred[i+2]));
+    }
+    ctx.putImageData(sharp, 0, 0);
+
+    // ── Step 5: Final hard threshold pass on near-black/near-white ──
+    // Anything below 40 → pure black. Anything above 215 → pure white.
+    // This makes barcode bars and QR squares crisp binary, not grey.
+    const final = ctx.getImageData(0, 0, W, H);
+    const fd = final.data;
+    for (let i = 0; i < fd.length; i += 4) {
+      const luma = 0.299*fd[i] + 0.587*fd[i+1] + 0.114*fd[i+2];
+      if (luma < 48) { fd[i]=fd[i+1]=fd[i+2]=0; }
+      else if (luma > 208) { fd[i]=fd[i+1]=fd[i+2]=255; }
+    }
+    ctx.putImageData(final, 0, 0);
+
+    proc.classList.remove('show');
+    cell.classList.add('enhanced');
+    showToast('✦ Enhanced — barcodes & text sharpened', 'ok');
+  }, 30);
+}
+
+// ── Box blur (3×3) — fast approximation for unsharp mask ──
+function getBlurred(src, W, H) {
+  const out = new Uint8ClampedArray(src.length);
+  const r = 1; // blur radius
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let rr=0, gg=0, bb=0, n=0;
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const ny = y+dy, nx = x+dx;
+          if (ny>=0 && ny<H && nx>=0 && nx<W) {
+            const i = (ny*W+nx)*4;
+            rr += src[i]; gg += src[i+1]; bb += src[i+2]; n++;
+          }
+        }
+      }
+      const oi = (y*W+x)*4;
+      out[oi]=rr/n; out[oi+1]=gg/n; out[oi+2]=bb/n; out[oi+3]=src[oi+3];
+    }
+  }
+  return out;
+}
+
+function clamp(v) { return v < 0 ? 0 : v > 255 ? 255 : Math.round(v); }
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+let _tt;
+function showToast(msg, type='ok', ms=2800) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast show ${type}`;
+  clearTimeout(_tt); _tt = setTimeout(() => el.className = 'toast', ms);
+}
+</script>
+</body>
+</html>
